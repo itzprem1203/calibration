@@ -40,6 +40,7 @@
       color: #111; font-size: 16px; font-weight: bold; width: 16px; text-align: center;
     }
     .mark.customer { color: #111; font-size: 13px; font-weight: bold; white-space: nowrap; line-height: 1.1; }
+    .mark.header { color: #111; font-size: 14px; font-weight: normal; line-height: 1; white-space: nowrap; }
     .mark.contact { color: #333; font-size: 12px; font-weight: normal; white-space: nowrap; line-height: 1.2; }
     .mark.cell { color: #111; font-size: 12px; font-weight: bold; }
     @media print {
@@ -266,10 +267,15 @@ function layoutFor(unit) {
         std: [655, 210], ext: [834, 208],
         "0.6": [1180, 166], "1": [1267, 166], "1.6": [1384, 166], "2mm": [1508, 166]
       },
-      customer: [1348, 250],
+      customer: [1342, 258],
+      customerWidth: 214,
+      eqRef: [164, 247],
+      quoteNo: [714, 258],
+      quoteDate: [1098, 258],
+      quoteDateWidth: 110,
       contact: [900, 910],
       dims: [
-      [720, 252, "l1"], [808, 316, "l2"], [248, 336, "l3"], [792, 398, "l4"], [860, 470, "dia"],
+      [690, 281, "l1"], [808, 316, "l2"], [248, 336, "l3"], [792, 398, "l4"], [860, 470, "dia"],
       [688, 698, "l1"], [808, 598, "l2"], [248, 543, "l3"], [808, 668, "l4"], [860, 790, "dia"]
       ],
       high: [1005, 368],
@@ -288,7 +294,12 @@ function layoutFor(unit) {
       std: [651, 210], ext: [830, 208],
       "0.6": [1176, 166], "1": [1263, 166], "1.6": [1380, 166], "2mm": [1504, 166]
     },
-    customer: [1344, 250],
+    customer: [1338, 258],
+    customerWidth: 214,
+    eqRef: [160, 247],
+    quoteNo: [710, 258],
+    quoteDate: [1094, 258],
+    quoteDateWidth: 110,
     contact: [820, 900],
     dims: [
       [648, 292, "l1"], [800, 468, "l2"], [200, 448, "l3"], [905, 292, "dia"],
@@ -327,9 +338,12 @@ function fillSheet(data) {
   if (data.ext_handle) addTick(layout.ticks.ext[0], layout.ticks.ext[1]);
   const jetKey = data.jet_dia === "2" ? "2mm" : data.jet_dia;
   addTick(layout.ticks[jetKey][0], layout.ticks[jetKey][1]);
-  const nameWidth = 200;
-  const customerMark = addMark(layout.customer[0], layout.customer[1], data.customer, "customer", nameWidth);
-  fitMark(customerMark, nameWidth);
+  addMark(layout.eqRef[0], layout.eqRef[1], data.phone, "header");
+  addMark(layout.quoteNo[0], layout.quoteNo[1], data.quote_no, "header");
+  const dateMark = addMark(layout.quoteDate[0], layout.quoteDate[1], data.quote_date, "header", layout.quoteDateWidth);
+  fitMark(dateMark, layout.quoteDateWidth);
+  const customerMark = addMark(layout.customer[0], layout.customer[1], data.customer, "header", layout.customerWidth);
+  fitMark(customerMark, layout.customerWidth);
   addMark(layout.contact[0], layout.contact[1], "Contact: " + data.contact + " | " + data.phone, "contact");
   addMark(layout.contact[0], layout.contact[1] + 18, data.email, "contact");
   layout.dims.forEach(function (item) {
@@ -391,15 +405,53 @@ function validate(data) {
   return "";
 }
 
-document.getElementById("create_btn").addEventListener("click", function () {
+let issuedQuote = "";
+let issuedDate = "";
+
+function sheetDate() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return dd + "-" + mm + "-" + d.getFullYear();
+}
+
+async function nextQuoteNo() {
+  if (issuedQuote) return issuedQuote;
+  const response = await fetch("{% url 'enquiry_next_quote' %}", {
+    method: "POST",
+    headers: {
+      "X-CSRFToken": "{{ csrf_token }}",
+      "Content-Type": "application/json"
+    },
+    body: "{}"
+  });
+  if (!response.ok) throw new Error("Quote number could not be created.");
+  const payload = await response.json();
+  issuedQuote = String(payload.quote_no || "");
+  if (!issuedQuote) throw new Error("Quote number could not be created.");
+  return issuedQuote;
+}
+
+document.getElementById("create_btn").addEventListener("click", async function () {
   const data = collect();
   const err = validate(data);
   document.getElementById("error").textContent = err;
   if (err) return;
-  fillSheet(data);
-  document.getElementById("sheet_wrap").style.display = "block";
-  document.getElementById("pdf_btn").style.display = "inline-block";
-  document.getElementById("sheet_wrap").scrollIntoView({ behavior: "smooth" });
+  const button = document.getElementById("create_btn");
+  button.disabled = true;
+  try {
+    data.quote_no = await nextQuoteNo();
+    if (!issuedDate) issuedDate = sheetDate();
+    data.quote_date = issuedDate;
+    fillSheet(data);
+    document.getElementById("sheet_wrap").style.display = "block";
+    document.getElementById("pdf_btn").style.display = "inline-block";
+    document.getElementById("sheet_wrap").scrollIntoView({ behavior: "smooth" });
+  } catch (quoteErr) {
+    document.getElementById("error").textContent = quoteErr.message || "Quote number could not be created.";
+  } finally {
+    button.disabled = false;
+  }
 });
 
 document.getElementById("pdf_btn").addEventListener("click", function () {

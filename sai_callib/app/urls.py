@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.urls import path,include
 from django.conf.urls.static import static
-from .views import login,master,index,calib,output,inward,report,invoice,keyboard,customer,delete_customer,quotation,enquiry
+from .views import login,master,index,calib,output,inward,report,invoice,keyboard,customer,delete_customer,quotation,enquiry,enquiry_next_quote
 
 
 urlpatterns = [
@@ -18,6 +18,7 @@ urlpatterns = [
       path('delete_customer/',delete_customer,name="delete_customer"),
       path('quotation/',quotation,name="quotation"),
       path('enquiry/',enquiry,name="enquiry"),
+      path('enquiry/next-quote/',enquiry_next_quote,name="enquiry_next_quote"),
       
     ]
 

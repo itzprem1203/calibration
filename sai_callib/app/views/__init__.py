@@ -10,4 +10,4 @@ from .keyboard import keyboard
 from .customer import customer
 from .delete_customer import delete_customer
 from .quotation import quotation
-from .enquiry import enquiry
+from .enquiry import enquiry, enquiry_next_quote

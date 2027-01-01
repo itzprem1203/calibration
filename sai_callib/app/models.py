@@ -148,4 +148,8 @@ class LVDTprobeTrace(models.Model):
 class LVDTprobeMaster(models.Model):
     parameter_name = models.CharField(max_length=255)
     ref_size = models.CharField(max_length=50)
+
+
+class EnquiryQuoteCounter(models.Model):
+    last_number = models.PositiveIntegerField(default=0)
     
