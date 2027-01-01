@@ -1,0 +1,436 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enquiry</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f4f1ea; color: #222; }
+    .top { background: #3f8a93; color: #fff; padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .top h1 { margin: 0; font-size: 26px; }
+    .top a { color: #fff; font-weight: bold; }
+    .wrap { max-width: 1160px; margin: 18px auto 40px; background: #fff; padding: 18px 22px 28px; border: 1px solid #ccc; overflow-x: auto; }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    .grid { display: grid; grid-template-columns: 180px 1fr; gap: 8px 12px; align-items: center; }
+    label { font-weight: bold; }
+    input, select { height: 32px; padding: 2px 8px; font-size: 15px; }
+    .step { display: none; margin-top: 14px; padding-top: 10px; border-top: 1px solid #ddd; }
+    .step.show { display: block; }
+    .hint { color: #555; margin: 6px 0 10px; }
+    .checks { display: flex; gap: 22px; align-items: center; }
+    .actions { margin-top: 18px; display: flex; gap: 10px; }
+    button { height: 36px; padding: 0 16px; font-weight: bold; cursor: pointer; }
+    #create_btn { background: #2e7d32; color: #fff; border: 0; }
+    #pdf_btn { background: #1565c0; color: #fff; border: 0; display: none; }
+    #error { color: #b00020; font-weight: bold; margin-top: 10px; }
+    #sheet_wrap { display: none; margin-top: 22px; }
+    .sheet {
+      width: 1100px; background: #fff; position: relative;
+      box-sizing: border-box; font-family: Arial, sans-serif;
+    }
+    .sheet img.bg { width: 1100px; height: auto; display: block; }
+    .mark {
+      position: absolute; color: #b00000; font-weight: bold; font-size: 13px;
+      line-height: 1; white-space: nowrap;
+    }
+    .mark.tick {
+      color: #111; font-size: 16px; font-weight: bold; width: 16px; text-align: center;
+    }
+    .mark.customer { color: #111; font-size: 13px; font-weight: bold; white-space: nowrap; line-height: 1.1; }
+    .mark.contact { color: #333; font-size: 12px; font-weight: normal; white-space: nowrap; line-height: 1.2; }
+    .mark.cell { color: #111; font-size: 12px; font-weight: bold; }
+    @media print {
+      body { background: #fff; }
+      .top, .wrap > h2, .form, .actions, #error { display: none !important; }
+      .wrap { border: 0; margin: 0; padding: 0; max-width: none; }
+      #sheet_wrap { display: block !important; }
+      @page { size: A4 landscape; margin: 6mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>ENQUIRY</h1>
+    <a href="{% url 'index' %}">BACK</a>
+  </div>
+  <div class="wrap">
+    <div class="form">
+      <h2>Customer details</h2>
+      <div class="grid">
+        <label for="customer_name">Customer name</label>
+        <input id="customer_name" type="text">
+        <label for="contact_person">Contact person</label>
+        <input id="contact_person" type="text">
+        <label for="email">Email</label>
+        <input id="email" type="email">
+        <label for="phone">Phone number</label>
+        <input id="phone" type="text">
+        <label for="gauge_type">Gauge type</label>
+        <select id="gauge_type">
+          <option value="">Select gauge type</option>
+          <option value="air_plug">Air Plug</option>
+          <option value="air_ring">Air Ring</option>
+          <option value="air_snap">Air Snap</option>
+        </select>
+      </div>
+      <p class="hint" id="later_note" style="display:none;">Air Ring and Air Snap will be added next. Please select Air Plug.</p>
+
+      <div class="step" id="step_material">
+        <div class="grid">
+          <label for="material">Material</label>
+          <select id="material">
+            <option value="">Select material</option>
+            <option value="OHNS">OHNS</option>
+            <option value="CARBIDE">CARBIDE</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="step" id="step_style">
+        <div class="grid">
+          <label for="plug_style">Air plug type</label>
+          <select id="plug_style">
+            <option value="">Select type</option>
+            <option value="STD-H/H">STD-H/H</option>
+            <option value="Bench mounted">Bench mounted</option>
+          </select>
+        </div>
+        <p class="hint" id="bench_note" style="display:none;">Bench mounted drawing will be added next. Please select STD-H/H for this sheet.</p>
+      </div>
+
+      <div class="step" id="step_jet">
+        <div class="grid">
+          <label for="jet_count">Jet</label>
+          <select id="jet_count">
+            <option value="">Select jet</option>
+            <option value="2">2 JET</option>
+            <option value="3">3 JET</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="step" id="step_size">
+        <div class="grid">
+          <label for="jet_cd">Jet CD (mm)</label>
+          <input id="jet_cd" type="number" step="0.001" min="0">
+          <label for="plug_length">Plug length (mm)</label>
+          <input id="plug_length" type="number" step="0.001" min="0">
+          <label for="jet_dia">Jet dia</label>
+          <select id="jet_dia">
+            <option value="">Select jet dia</option>
+            <option value="1.6">1.6 mm</option>
+            <option value="1">1 mm</option>
+            <option value="2">2 mm</option>
+            <option value="0.6">0.6 mm</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="step" id="step_master">
+        <div class="grid">
+          <label for="mean_value">Mean value (mm)</label>
+          <input id="mean_value" type="number" step="0.001">
+          <label for="high_value">High (mm)</label>
+          <input id="high_value" type="number" step="0.001">
+          <label for="low_value">Low (mm)</label>
+          <input id="low_value" type="number" step="0.001">
+        </div>
+      </div>
+
+      <div class="step" id="step_handle">
+        <div class="checks">
+          <label><input type="checkbox" id="std_handle"> STD handle</label>
+          <label><input type="checkbox" id="ext_handle"> EXT handle</label>
+        </div>
+        <div class="grid" id="ext_size_row" style="display:none; margin-top:8px;">
+          <label for="ext_size">Extend size (mm)</label>
+          <input id="ext_size" type="number" step="0.001" min="0">
+        </div>
+      </div>
+
+      <div class="step" id="step_model">
+        <div class="grid">
+          <label for="model">Model</label>
+          <select id="model">
+            <option value="">Select model</option>
+            <option value="1A">MOD-1A</option>
+            <option value="2A">MOD-2A</option>
+          </select>
+          <label for="mounting">Mounting</label>
+          <select id="mounting">
+            <option value="">Select mounting</option>
+            <option value="Unit mounting">Unit mounting</option>
+            <option value="Handle">Handle</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="step" id="step_qty">
+        <div class="grid">
+          <label for="qty">Quantity</label>
+          <input id="qty" type="number" min="1" step="1">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="create_btn">Create data sheet</button>
+        <button type="button" id="pdf_btn">Download PDF</button>
+      </div>
+      <div id="error"></div>
+    </div>
+
+    <div id="sheet_wrap">
+      <div class="sheet" id="sheet">
+        <img class="bg" id="sheet_bg" alt="Air plug data sheet" src="{% static 'images/enquiry/apg_handle.png' %}">
+        <div id="sheet_marks"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+function val(id) { return document.getElementById(id).value.trim(); }
+function show(id, on) { document.getElementById(id).classList.toggle("show", !!on); }
+function num(id) { return parseFloat(val(id)); }
+
+function refreshSteps() {
+  const gauge = val("gauge_type");
+  document.getElementById("later_note").style.display = (gauge && gauge !== "air_plug") ? "block" : "none";
+  const air = gauge === "air_plug";
+  show("step_material", air);
+  show("step_style", air && val("material"));
+  const std = air && val("material") && val("plug_style") === "STD-H/H";
+  document.getElementById("bench_note").style.display = val("plug_style") === "Bench mounted" ? "block" : "none";
+  show("step_jet", std);
+  show("step_size", std && val("jet_count"));
+  show("step_master", std && val("jet_count") && val("jet_dia") && val("jet_cd") && val("plug_length"));
+  show("step_handle", std && val("mean_value") && val("high_value") && val("low_value"));
+  const handlePicked = document.getElementById("std_handle").checked || document.getElementById("ext_handle").checked;
+  const extOk = !document.getElementById("ext_handle").checked || val("ext_size");
+  show("step_model", std && handlePicked && extOk && val("mean_value"));
+  show("step_qty", std && handlePicked && extOk && val("model") && val("mounting"));
+  document.getElementById("ext_size_row").style.display = document.getElementById("ext_handle").checked ? "grid" : "none";
+}
+
+["gauge_type","material","plug_style","jet_count","jet_dia","jet_cd","plug_length","mean_value","high_value","low_value","ext_size","model","mounting","qty"].forEach(function (id) {
+  document.getElementById(id).addEventListener("input", refreshSteps);
+  document.getElementById(id).addEventListener("change", refreshSteps);
+});
+document.getElementById("std_handle").addEventListener("change", function () {
+  if (this.checked) document.getElementById("ext_handle").checked = false;
+  refreshSteps();
+});
+document.getElementById("ext_handle").addEventListener("change", function () {
+  if (this.checked) document.getElementById("std_handle").checked = false;
+  refreshSteps();
+});
+
+const SHEET_W = 1584;
+const SHEET_H = 1224;
+
+function pct(x, total) { return (x / total * 100).toFixed(3) + "%"; }
+
+function addMark(x, y, text, cls, maxWidth) {
+  const el = document.createElement("div");
+  el.className = "mark" + (cls ? " " + cls : "");
+  el.textContent = text;
+  el.style.left = pct(x, SHEET_W);
+  el.style.top = pct(y, SHEET_H);
+  if (maxWidth) el.style.maxWidth = pct(maxWidth, SHEET_W);
+  document.getElementById("sheet_marks").appendChild(el);
+  return el;
+}
+
+function fitMark(el, maxWidth) {
+  const sheetW = document.getElementById("sheet").clientWidth || 1100;
+  const limit = maxWidth / SHEET_W * sheetW;
+  let size = parseFloat(window.getComputedStyle(el).fontSize);
+  while (el.scrollWidth > limit && size > 8) {
+    size -= 0.5;
+    el.style.fontSize = size + "px";
+  }
+}
+
+function addTick(x, y) {
+  addMark(x - 8, y - 10, "✓", "tick");
+}
+
+function layoutFor(unit) {
+  if (unit) {
+    return {
+      bg: "{% static 'images/enquiry/apg_unit.png' %}",
+      ticks: {
+        "1A": [1016, 110], "2A": [1124, 108], "2": [1250, 110], "3": [1439, 110],
+        std: [655, 210], ext: [834, 208],
+        "0.6": [1180, 166], "1": [1267, 166], "1.6": [1384, 166], "2mm": [1508, 166]
+      },
+      customer: [1348, 250],
+      contact: [900, 910],
+      dims: [
+      [720, 252, "l1"], [808, 316, "l2"], [248, 336, "l3"], [792, 398, "l4"], [860, 470, "dia"],
+      [688, 698, "l1"], [808, 598, "l2"], [248, 543, "l3"], [808, 668, "l4"], [860, 790, "dia"]
+      ],
+      high: [1005, 368],
+      low: [1005, 648],
+      setPlus: [1120, 530],
+      setMinus: [1120, 790],
+      tableY: 902,
+      cols: [62, 168, 282, 378, 472, 568, 678, 804],
+      keys: ["sr", "dia", "l1", "l2", "l3", "l4", "mat", "qty"]
+    };
+  }
+  return {
+    bg: "{% static 'images/enquiry/apg_handle.png' %}",
+    ticks: {
+      "1A": [1012, 110], "2A": [1121, 108], "2": [1246, 110], "3": [1435, 110],
+      std: [651, 210], ext: [830, 208],
+      "0.6": [1176, 166], "1": [1263, 166], "1.6": [1380, 166], "2mm": [1504, 166]
+    },
+    customer: [1344, 250],
+    contact: [820, 900],
+    dims: [
+      [648, 292, "l1"], [800, 468, "l2"], [200, 448, "l3"], [905, 292, "dia"],
+      [628, 688, "l1"], [800, 718, "l2"], [150, 708, "l3"], [905, 752, "dia"]
+    ],
+    high: [1005, 368],
+    low: [1005, 648],
+    setPlus: [1120, 530],
+    setMinus: [1120, 790],
+    tableY: 874,
+    cols: [72, 176, 292, 388, 482, 590, 716],
+    keys: ["sr", "dia", "l1", "l2", "l3", "mat", "qty"]
+  };
+}
+
+function fillSheet(data) {
+  const unit = data.mounting === "Unit mounting";
+  const layout = layoutFor(unit);
+  const bg = document.getElementById("sheet_bg");
+  bg.src = layout.bg;
+  document.getElementById("sheet_marks").innerHTML = "";
+  const l3 = data.ext_handle ? data.ext_size : "STD";
+  const values = {
+    sr: "1",
+    dia: data.mean,
+    l1: data.plug_length,
+    l2: data.jet_cd,
+    l3: l3,
+    l4: data.jet_dia,
+    mat: data.material,
+    qty: data.qty
+  };
+  addTick(layout.ticks[data.model][0], layout.ticks[data.model][1]);
+  addTick(layout.ticks[data.jet_count][0], layout.ticks[data.jet_count][1]);
+  if (data.std_handle) addTick(layout.ticks.std[0], layout.ticks.std[1]);
+  if (data.ext_handle) addTick(layout.ticks.ext[0], layout.ticks.ext[1]);
+  const jetKey = data.jet_dia === "2" ? "2mm" : data.jet_dia;
+  addTick(layout.ticks[jetKey][0], layout.ticks[jetKey][1]);
+  const nameWidth = 200;
+  const customerMark = addMark(layout.customer[0], layout.customer[1], data.customer, "customer", nameWidth);
+  fitMark(customerMark, nameWidth);
+  addMark(layout.contact[0], layout.contact[1], "Contact: " + data.contact + " | " + data.phone, "contact");
+  addMark(layout.contact[0], layout.contact[1] + 18, data.email, "contact");
+  layout.dims.forEach(function (item) {
+    addMark(item[0], item[1], values[item[2]]);
+  });
+  addMark(layout.high[0], layout.high[1], data.high);
+  addMark(layout.low[0], layout.low[1], data.low);
+  addMark(layout.setPlus[0], layout.setPlus[1], data.set_plus);
+  addMark(layout.setMinus[0], layout.setMinus[1], data.set_minus);
+  layout.cols.forEach(function (x, i) {
+    addMark(x, layout.tableY, values[layout.keys[i]], "cell");
+  });
+}
+
+function collect() {
+  const high = num("high_value");
+  const mean = num("mean_value");
+  const low = num("low_value");
+  return {
+    customer: val("customer_name"),
+    contact: val("contact_person"),
+    email: val("email"),
+    phone: val("phone"),
+    material: val("material"),
+    plug_style: val("plug_style"),
+    jet_count: val("jet_count"),
+    jet_cd: val("jet_cd"),
+    plug_length: val("plug_length"),
+    jet_dia: val("jet_dia"),
+    mean: val("mean_value"),
+    high: val("high_value"),
+    low: val("low_value"),
+    std_handle: document.getElementById("std_handle").checked,
+    ext_handle: document.getElementById("ext_handle").checked,
+    ext_size: val("ext_size"),
+    model: val("model"),
+    mounting: val("mounting"),
+    qty: val("qty"),
+    set_plus: (high - mean).toFixed(3),
+    set_minus: (low - mean).toFixed(3),
+    handle_text: [
+      document.getElementById("std_handle").checked ? "STD" : "",
+      document.getElementById("ext_handle").checked ? "EXTN (L3) " + val("ext_size") + " mm" : ""
+    ].filter(Boolean).join(", ")
+  };
+}
+
+function validate(data) {
+  if (!data.customer || !data.contact || !data.email || !data.phone) return "Enter customer name, contact person, email and phone number.";
+  if (val("gauge_type") !== "air_plug") return "Select Air Plug.";
+  if (!data.material || data.plug_style !== "STD-H/H") return "Select OHNS or CARBIDE, then STD-H/H.";
+  if (!data.jet_count || !data.jet_cd || !data.plug_length || !data.jet_dia) return "Enter jet, jet CD, plug length and jet dia.";
+  if (!data.mean || !data.high || !data.low) return "Enter mean, high and low in mm.";
+  if (parseFloat(data.high) < parseFloat(data.mean) || parseFloat(data.mean) < parseFloat(data.low)) return "High must be above mean, and low must be below mean.";
+  if (data.std_handle === data.ext_handle) return "Select STD handle or EXT handle.";
+  if (data.ext_handle && !data.ext_size) return "Enter extend size in mm.";
+  if (!data.model || !data.mounting) return "Select MOD-1A or MOD-2A, then unit mounting or handle.";
+  if (!data.qty || parseInt(data.qty, 10) < 1) return "Enter quantity.";
+  return "";
+}
+
+document.getElementById("create_btn").addEventListener("click", function () {
+  const data = collect();
+  const err = validate(data);
+  document.getElementById("error").textContent = err;
+  if (err) return;
+  fillSheet(data);
+  document.getElementById("sheet_wrap").style.display = "block";
+  document.getElementById("pdf_btn").style.display = "inline-block";
+  document.getElementById("sheet_wrap").scrollIntoView({ behavior: "smooth" });
+});
+
+document.getElementById("pdf_btn").addEventListener("click", function () {
+  const sheet = document.getElementById("sheet");
+  const filename = (val("customer_name") || "air-plug") + "-data-sheet.pdf";
+  html2pdf().set({
+    margin: 0,
+    image: { type: "jpeg", quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+    jsPDF: { unit: "mm", format: "a4", orientation: "landscape" }
+  }).from(sheet).toCanvas().get("canvas").then(function (canvas) {
+    const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
+    const pageW = 297;
+    const pageH = 210;
+    const margin = 6;
+    const maxW = pageW - margin * 2;
+    const maxH = pageH - margin * 2;
+    let drawW = maxW;
+    let drawH = canvas.height * drawW / canvas.width;
+    if (drawH > maxH) {
+      drawH = maxH;
+      drawW = canvas.width * drawH / canvas.height;
+    }
+    const x = (pageW - drawW) / 2;
+    const y = (pageH - drawH) / 2;
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.98), "JPEG", x, y, drawW, drawH);
+    pdf.save(filename);
+  }).catch(function (err) {
+    document.getElementById("error").textContent = "PDF could not be created. " + err;
+  });
+});
+</script>
+</body>
+</html>

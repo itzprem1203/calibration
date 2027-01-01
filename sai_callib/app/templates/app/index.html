@@ -72,7 +72,7 @@ body {
  border: 2px solid black;
 }
 .container2 {
-  height: 430px;
+  height: 560px;
   width: 25%;
   background-color: #4C9A8F; /* Muted Teal */
   color: white; /* White text for contrast */
@@ -120,25 +120,25 @@ body {
 
 
 .container3 {
-  height: 430px;
+  height: 560px;
   width: 50%;
   background-color: #D1C6E1; /* Light Lavender */
   color: #333; /* Dark text for good readability */
   padding: 30px;
   margin-left: 25%;
-  margin-top: -430px;
+  margin-top: -560px;
  
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
 .container4 {
-  height: 430px;
+  height: 560px;
   width: 25%;
   background-color: #D3D3D3; /* Light Gray */
   color: #333; /* Dark text for good readability */
   padding: 30px;
   margin-left: 75%;
-  margin-top: -430px;
+  margin-top: -560px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
@@ -209,6 +209,12 @@ body {
       <img src="{% static 'images/deadline.png' %}"  alt="Image 6" class="zoomable">
       </a>
       <p>MASTER</p>
+    </div>
+    <div class="image-item">
+      <a href="{% url 'enquiry' %}">
+      <img src="{% static 'images/calibration.png' %}"  alt="Enquiry" class="zoomable">
+      </a>
+      <p>ENQUIRY</p>
     </div>
   </div>
 </div>
